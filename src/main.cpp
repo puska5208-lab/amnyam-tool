@@ -5,44 +5,30 @@
 
 using namespace geode::prelude;
 
-class AmnyamDragLayer : public CCLayer {
-protected:
-    CCSprite* m_icon = nullptr;
-    CCPoint m_touchOffset;
-    CCPoint m_touchStart;
-    bool m_dragging = false;
-    bool m_moved = false;
+class $modify(AmnyamEditor, EditorUI) {
+    struct Fields {
+        CCSprite* icon = nullptr;
+        CCPoint touchStart;
+        CCPoint touchOffset;
+        bool dragging = false;
+        bool moved = false;
+    };
 
-public:
-    static AmnyamDragLayer* create() {
-        auto ret = new AmnyamDragLayer();
-
-        if (ret && ret->init()) {
-            ret->autorelease();
-            return ret;
-        }
-
-        CC_SAFE_DELETE(ret);
-        return nullptr;
-    }
-
-    bool init() {
-        if (!CCLayer::init())
+    bool init(LevelEditorLayer* editorLayer) {
+        if (!EditorUI::init(editorLayer))
             return false;
 
         auto size = CCDirector::get()->getWinSize();
-        this->setContentSize(size);
-        this->setTouchEnabled(true);
 
-        m_icon = CCSprite::create("amnyam.png"_spr);
+        auto sprite = CCSprite::create("amnyam.png"_spr);
 
-        if (!m_icon) {
+        if (!sprite) {
             log::error("Amnyam PNG not found!");
             return true;
         }
 
-        m_icon->setScale(
-            48.f / m_icon->getContentSize().width
+        sprite->setScale(
+            48.f / sprite->getContentSize().width
         );
 
         float x = Mod::get()->getSavedValue<float>(
@@ -53,82 +39,95 @@ public:
             "icon-y", size.height / 2.f
         );
 
-        auto halfW = m_icon->getContentSize().width *
-            m_icon->getScale() / 2.f;
+        float halfW = sprite->getContentSize().width *
+            sprite->getScale() / 2.f;
 
-        auto halfH = m_icon->getContentSize().height *
-            m_icon->getScale() / 2.f;
+        float halfH = sprite->getContentSize().height *
+            sprite->getScale() / 2.f;
 
-        x = std::max(halfW, std::min(x, size.width - halfW));
-        y = std::max(halfH, std::min(y, size.height - halfH));
+        x = std::clamp(x, halfW, size.width - halfW);
+        y = std::clamp(y, halfH, size.height - halfH);
 
-        m_icon->setPosition({x, y});
-        this->addChild(m_icon, 1);
+        sprite->setPosition({x, y});
+
+        this->addChild(sprite, 1000);
+        m_fields->icon = sprite;
 
         return true;
     }
 
     bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
-        if (!m_icon)
-            return false;
+        auto icon = m_fields->icon;
 
-        auto point = this->convertToNodeSpace(
-            touch->getLocation()
-        );
+        if (icon) {
+            auto point = this->convertToNodeSpace(
+                touch->getLocation()
+            );
 
-        if (!m_icon->boundingBox().containsPoint(point))
-            return false;
+            if (icon->boundingBox().containsPoint(point)) {
+                m_fields->touchStart = touch->getLocation();
+                m_fields->touchOffset = icon->getPosition() - point;
+                m_fields->dragging = true;
+                m_fields->moved = false;
+                return true;
+            }
+        }
 
-        m_touchStart = touch->getLocation();
-        m_touchOffset = m_icon->getPosition() - point;
-        m_dragging = true;
-        m_moved = false;
-
-        return true;
+        return EditorUI::ccTouchBegan(touch, event);
     }
 
     void ccTouchMoved(CCTouch* touch, CCEvent* event) override {
-        if (!m_dragging || !m_icon)
+        if (!m_fields->dragging) {
+            EditorUI::ccTouchMoved(touch, event);
+            return;
+        }
+
+        auto icon = m_fields->icon;
+        if (!icon)
             return;
 
         auto current = touch->getLocation();
 
-        float dx = current.x - m_touchStart.x;
-        float dy = current.y - m_touchStart.y;
+        float dx = current.x - m_fields->touchStart.x;
+        float dy = current.y - m_fields->touchStart.y;
 
         if (std::sqrt(dx * dx + dy * dy) > 8.f)
-            m_moved = true;
+            m_fields->moved = true;
 
-        if (!m_moved)
+        if (!m_fields->moved)
             return;
 
         auto point = this->convertToNodeSpace(current);
-        auto pos = point + m_touchOffset;
+        auto pos = point + m_fields->touchOffset;
         auto size = CCDirector::get()->getWinSize();
 
-        auto halfW = m_icon->getContentSize().width *
-            m_icon->getScale() / 2.f;
+        float halfW = icon->getContentSize().width *
+            icon->getScale() / 2.f;
 
-        auto halfH = m_icon->getContentSize().height *
-            m_icon->getScale() / 2.f;
+        float halfH = icon->getContentSize().height *
+            icon->getScale() / 2.f;
 
-        pos.x = std::max(halfW, std::min(pos.x, size.width - halfW));
-        pos.y = std::max(halfH, std::min(pos.y, size.height - halfH));
+        pos.x = std::clamp(pos.x, halfW, size.width - halfW);
+        pos.y = std::clamp(pos.y, halfH, size.height - halfH);
 
-        m_icon->setPosition(pos);
+        icon->setPosition(pos);
     }
 
     void ccTouchEnded(CCTouch* touch, CCEvent* event) override {
-        if (!m_dragging)
+        if (!m_fields->dragging) {
+            EditorUI::ccTouchEnded(touch, event);
             return;
+        }
 
-        if (m_moved && m_icon) {
-            auto pos = m_icon->getPosition();
+        auto icon = m_fields->icon;
+
+        if (m_fields->moved && icon) {
+            auto pos = icon->getPosition();
 
             Mod::get()->setSavedValue<float>("icon-x", pos.x);
             Mod::get()->setSavedValue<float>("icon-y", pos.y);
         }
-        else if (!m_moved) {
+        else if (!m_fields->moved) {
             FLAlertLayer::create(
                 "Amnyam Tool",
                 "AMNYAM TOOL IS READY!",
@@ -136,31 +135,24 @@ public:
             )->show();
         }
 
-        m_dragging = false;
+        m_fields->dragging = false;
     }
 
     void ccTouchCancelled(CCTouch* touch, CCEvent* event) override {
-        if (m_dragging && m_moved && m_icon) {
-            auto pos = m_icon->getPosition();
+        if (!m_fields->dragging) {
+            EditorUI::ccTouchCancelled(touch, event);
+            return;
+        }
+
+        auto icon = m_fields->icon;
+
+        if (m_fields->moved && icon) {
+            auto pos = icon->getPosition();
 
             Mod::get()->setSavedValue<float>("icon-x", pos.x);
             Mod::get()->setSavedValue<float>("icon-y", pos.y);
         }
 
-        m_dragging = false;
-    }
-};
-
-class $modify(AmnyamEditor, EditorUI) {
-    bool init(LevelEditorLayer* editorLayer) {
-        if (!EditorUI::init(editorLayer))
-            return false;
-
-        auto layer = AmnyamDragLayer::create();
-
-        if (layer)
-            this->addChild(layer, 1000);
-
-        return true;
+        m_fields->dragging = false;
     }
 };
