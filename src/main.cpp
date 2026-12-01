@@ -5,8 +5,9 @@
 using namespace geode::prelude;
 
 class $modify(AmnyamEditor, EditorUI) {
-    CCMenu* amnyamMenu = nullptr;
-    CCMenuItemSpriteExtra* amnyamButton = nullptr;
+    struct Fields {
+        CCMenu* amnyamMenu = nullptr;
+    };
 
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer))
@@ -25,19 +26,21 @@ class $modify(AmnyamEditor, EditorUI) {
             48.f / sprite->getContentSize().width
         );
 
-        amnyamButton = CCMenuItemSpriteExtra::create(
+        auto button = CCMenuItemSpriteExtra::create(
             sprite,
             this,
             menu_selector(AmnyamEditor::onAmnyamButton)
         );
 
-        amnyamMenu = CCMenu::create();
-        amnyamMenu->addChild(amnyamButton);
-        amnyamMenu->setPosition(
-            {winSize.width - 35.f, winSize.height / 2.f}
-        );
+        auto menu = CCMenu::create();
+        menu->addChild(button);
+        menu->setPosition({
+            winSize.width - 35.f,
+            winSize.height / 2.f
+        });
 
-        this->addChild(amnyamMenu, 1000);
+        m_fields->amnyamMenu = menu;
+        this->addChild(menu, 1000);
 
         return true;
     }
