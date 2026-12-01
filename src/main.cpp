@@ -1,10 +1,13 @@
+
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 
 using namespace geode::prelude;
 
 class $modify(AmnyamEditor, EditorUI) {
-    CCNode* menuLayer = nullptr;
+    struct Fields {
+        CCNode* menuLayer = nullptr;
+    };
 
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer))
@@ -41,9 +44,9 @@ class $modify(AmnyamEditor, EditorUI) {
     }
 
     void onAmnyamButton(CCObject*) {
-        if (menuLayer) {
-            menuLayer->removeFromParent();
-            menuLayer = nullptr;
+        if (m_fields->menuLayer) {
+            m_fields->menuLayer->removeFromParent();
+            m_fields->menuLayer = nullptr;
             return;
         }
 
@@ -53,19 +56,12 @@ class $modify(AmnyamEditor, EditorUI) {
             ccc4(0, 0, 0, 190)
         );
 
-        layer->setContentSize(size);
-        layer->setPosition({0, 0});
-
-        auto panel = CCScale9Sprite::create(
-            "GJ_square01.png"
-        );
-
+        auto panel = CCScale9Sprite::create("GJ_square01.png");
         panel->setContentSize({340, 270});
         panel->setPosition({
             size.width / 2,
             size.height / 2
         });
-
         layer->addChild(panel);
 
         auto grid = CCMenu::create();
@@ -75,8 +71,10 @@ class $modify(AmnyamEditor, EditorUI) {
         });
 
         for (int i = 0; i < 20; i++) {
+            auto cellSprite = CCSprite::create("GJ_square02.png");
+
             auto cell = CCMenuItemSpriteExtra::create(
-                CCSprite::create("GJ_square02.png"),
+                cellSprite,
                 this,
                 menu_selector(AmnyamEditor::onCell)
             );
@@ -92,8 +90,11 @@ class $modify(AmnyamEditor, EditorUI) {
 
         layer->addChild(grid, 2);
 
+        auto closeSprite =
+            CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
+
         auto close = CCMenuItemSpriteExtra::create(
-            CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png"),
+            closeSprite,
             this,
             menu_selector(AmnyamEditor::onClose)
         );
@@ -108,7 +109,7 @@ class $modify(AmnyamEditor, EditorUI) {
         layer->addChild(closeMenu, 3);
 
         this->addChild(layer, 2000);
-        menuLayer = layer;
+        m_fields->menuLayer = layer;
     }
 
     void onCell(CCObject*) {
@@ -120,9 +121,10 @@ class $modify(AmnyamEditor, EditorUI) {
     }
 
     void onClose(CCObject*) {
-        if (menuLayer) {
-            menuLayer->removeFromParent();
-            menuLayer = nullptr;
+        if (m_fields->menuLayer) {
+            m_fields->menuLayer->removeFromParent();
+            m_fields->menuLayer = nullptr;
         }
     }
 };
+
