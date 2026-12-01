@@ -9,16 +9,14 @@ class $modify(AmnyamEditor, EditorUI) {
         if (!EditorUI::init(editorLayer))
             return false;
 
-        auto winSize = CCDirector::get()->getWinSize();
-
         auto sprite = CCSprite::create("amnyam.png"_spr);
 
         if (!sprite) {
-            log::error("Amnyam icon failed to load!");
+            log::error("Amnyam PNG not found!");
             return true;
         }
 
-        sprite->setScale(44.f / sprite->getContentSize().width);
+        sprite->setScale(0.5f);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite,
