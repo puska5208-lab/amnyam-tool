@@ -8,5 +8,10 @@
   "name": "Amnyam Tool",
   "version": "v1.0.0",
   "developer": "Amnyam",
-  "description": "Amnyam floating icon for Geometry Dash"
+  "description": "Amnyam floating icon for Geometry Dash",
+  "resources": {
+    "sprites": [
+      "resources/amnyam.png"
+    ]
+  }
 }
