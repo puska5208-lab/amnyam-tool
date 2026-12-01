@@ -1,0 +1,11 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "amnyam.tool",
+  "name": "Amnyam Tool",
+  "version": "1.0.0",
+  "developer": "Amnyam",
+  "description": "Amnyam floating icon for Geometry Dash"
+}
