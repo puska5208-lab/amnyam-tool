@@ -4,6 +4,8 @@
 using namespace geode::prelude;
 
 class $modify(AmnyamEditor, EditorUI) {
+    CCNode* menuLayer = nullptr;
+
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer))
             return false;
@@ -11,19 +13,13 @@ class $modify(AmnyamEditor, EditorUI) {
         auto size = CCDirector::get()->getWinSize();
 
         auto sprite = CCSprite::create("amnyam.png"_spr);
-
-        if (!sprite) {
-            log::error("Amnyam PNG not found!");
+        if (!sprite)
             return true;
-        }
 
-        sprite->setScale(
-            48.f / sprite->getContentSize().width
-        );
+        sprite->setScale(48.f / sprite->getContentSize().width);
 
         auto button = CCMenuItemSpriteExtra::create(
-            sprite,
-            this,
+            sprite, this,
             menu_selector(AmnyamEditor::onAmnyamButton)
         );
 
@@ -33,24 +29,100 @@ class $modify(AmnyamEditor, EditorUI) {
         float x = Mod::get()->getSavedValue<float>(
             "icon-x", size.width - 35.f
         );
-
         float y = Mod::get()->getSavedValue<float>(
             "icon-y", size.height / 2.f
         );
 
         menu->setPosition({x, y});
-        button->setPosition({0.f, 0.f});
-
+        button->setPosition({0, 0});
         this->addChild(menu, 1000);
 
         return true;
     }
 
     void onAmnyamButton(CCObject*) {
+        if (menuLayer) {
+            menuLayer->removeFromParent();
+            menuLayer = nullptr;
+            return;
+        }
+
+        auto size = CCDirector::get()->getWinSize();
+
+        auto layer = CCLayerColor::create(
+            ccc4(0, 0, 0, 190)
+        );
+
+        layer->setContentSize(size);
+        layer->setPosition({0, 0});
+
+        auto panel = CCScale9Sprite::create(
+            "GJ_square01.png"
+        );
+
+        panel->setContentSize({340, 270});
+        panel->setPosition({
+            size.width / 2,
+            size.height / 2
+        });
+
+        layer->addChild(panel);
+
+        auto grid = CCMenu::create();
+        grid->setPosition({
+            size.width / 2,
+            size.height / 2
+        });
+
+        for (int i = 0; i < 20; i++) {
+            auto cell = CCMenuItemSpriteExtra::create(
+                CCSprite::create("GJ_square02.png"),
+                this,
+                menu_selector(AmnyamEditor::onCell)
+            );
+
+            cell->setScale(0.65f);
+
+            float x = (i % 5 - 2) * 58.f;
+            float y = (1 - i / 5) * 58.f;
+
+            cell->setPosition({x, y});
+            grid->addChild(cell);
+        }
+
+        layer->addChild(grid, 2);
+
+        auto close = CCMenuItemSpriteExtra::create(
+            CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png"),
+            this,
+            menu_selector(AmnyamEditor::onClose)
+        );
+
+        auto closeMenu = CCMenu::create();
+        closeMenu->addChild(close);
+        closeMenu->setPosition({
+            size.width / 2 + 155,
+            size.height / 2 + 115
+        });
+
+        layer->addChild(closeMenu, 3);
+
+        this->addChild(layer, 2000);
+        menuLayer = layer;
+    }
+
+    void onCell(CCObject*) {
         FLAlertLayer::create(
             "Amnyam Tool",
-            "AMNYAM TOOL IS READY!",
+            "This cell is empty for now!",
             "OK"
         )->show();
+    }
+
+    void onClose(CCObject*) {
+        if (menuLayer) {
+            menuLayer->removeFromParent();
+            menuLayer = nullptr;
+        }
     }
 };
